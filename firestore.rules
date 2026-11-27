@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function hasRole(roles) {
+      return isSignedIn() && (userRole() in roles);
+    }
+
+    // Users can read their own profile; only Admin can manage users
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || hasRole(['admin', 'owner', 'auditor']));
+      allow write: if hasRole(['admin']);
+    }
+
+    // Master data: readable by all authenticated staff; writable by Admin (or Production for materials)
+    match /products/{docId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole(['admin']);
+    }
+    match /rawMaterials/{docId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole(['admin', 'production']);
+    }
+    match /boms/{docId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole(['admin', 'production']);
+    }
+    match /customers/{docId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole(['admin', 'salesman']);
+    }
+    match /suppliers/{docId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole(['admin', 'production']);
+    }
+
+    // Transactional & Ledger collections: ALL writes must go through FastAPI Admin SDK
+    // to guarantee ledger atomicity, stock validation, and audit logging.
+    match /stockLedger/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /stockBalances/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /purchases/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /productionRuns/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /orders/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /invoices/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /dispatches/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /payments/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    match /auditLogs/{docId} {
+      allow read: if hasRole(['admin', 'auditor', 'accountant', 'owner']);
+      allow write: if false;
+    }
+  }
+}

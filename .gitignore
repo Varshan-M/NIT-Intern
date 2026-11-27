@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+
+# Secrets & Env
+.env
+.env.local
+backend/.env
+frontend/.env.local
+backend/firebase-service-account.json
+*-firebase-adminsdk-*.json
+
+# OS
+.DS_Store
+Thumbs.db
